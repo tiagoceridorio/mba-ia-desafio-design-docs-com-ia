@@ -358,7 +358,7 @@ A secret e a assinatura nunca vão para o log: entram nos `redactPaths` do logge
 |---|---|---|
 | FDD-RISCO-01 | **Ordem com retentativa:** um evento em espera pode ser ultrapassado por um evento posterior do mesmo pedido | O payload leva `from_status`, `to_status` e `timestamp` para o cliente reordenar. Segurar os eventos seguintes do mesmo pedido e webhook enquanto houver um anterior pendente é a opção a decidir (RFC, RFC-N4) |
 | FDD-RISCO-02 | **Envio sequencial:** um cliente lento (10 s × 20 itens) atrasa os outros clientes do lote | Lote pequeno; acompanhar `webhook_outbox_lag_seconds`; envio concorrente entre webhooks diferentes é evolução |
-| FDD-RISCO-03 | **Customer de outro usuário:** qualquer usuário autenticado cadastra webhook para qualquer `customerId` | Decidir na revisão (RFC, RFC-N3); o CRUD aceita qualquer papel nesta fase ([09:37] Sofia) |
+| FDD-RISCO-03 | **Customer de outro usuário:** qualquer usuário autenticado cadastra webhook para qualquer `customerId`, que vem do body e não do JWT ([09:32] Larissa) | Decidir na revisão (RFC, RFC-N3); o CRUD aceita qualquer papel nesta fase ([09:37] Sofia) |
 | FDD-RISCO-04 | Secret vazada em log | Secret por endpoint ([09:21] Sofia) e `redact` do Pino (proposta do FDD) |
 | FDD-RISCO-05 | SSRF pela URL cadastrada | Bloqueio de destinos internos (seção 8), revisão de segurança ([09:46] Sofia) |
 | FDD-RISCO-06 | Outbox crescendo | Índices `(status, next_attempt_at)` e `created_at`; arquivamento fora do escopo ([09:08] Diego) |

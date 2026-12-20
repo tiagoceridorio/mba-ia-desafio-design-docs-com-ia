@@ -132,7 +132,7 @@ Gerado por script a partir das citações já presentes nos documentos e conferi
 | FDD-RES-06 | docs/FDD.md | Resiliência | API reinicia · o worker não é afetado; é outro processo | TRANSCRICAO | [09:11] Diego |
 | FDD-RES-07 | docs/FDD.md | Resiliência | SSRF: URL https apontando para a rede interna | TRANSCRICAO | [09:46] Sofia |
 | FDD-RES-09 | docs/FDD.md | Resiliência | Falha ao gravar na outbox | TRANSCRICAO | [09:40] Bruno |
-| FDD-RISCO-03 | docs/FDD.md | Risco | Customer de outro usuário: qualquer usuário autenticado cadastra webhook para qualquer customerId | TRANSCRICAO | [09:37] Sofia |
+| FDD-RISCO-03 | docs/FDD.md | Risco | Customer de outro usuário: qualquer usuário autenticado cadastra webhook para qualquer customerId, que vem do body e… | TRANSCRICAO | [09:32] Larissa; [09:37] Sofia |
 | FDD-RISCO-04 | docs/FDD.md | Risco | Secret vazada em log | TRANSCRICAO | [09:21] Sofia |
 | FDD-RISCO-05 | docs/FDD.md | Risco | SSRF pela URL cadastrada | TRANSCRICAO | [09:46] Sofia |
 | FDD-RISCO-06 | docs/FDD.md | Risco | Outbox crescendo | TRANSCRICAO | [09:08] Diego |
