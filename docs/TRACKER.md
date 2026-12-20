@@ -82,9 +82,9 @@ Gerado por script a partir das citações já presentes nos documentos e conferi
 | RFC-QA-02 | docs/RFC.md | Questão em aberto | Escalar para mais de um worker | TRANSCRICAO | [09:13] Diego |
 | RFC-QA-03 | docs/RFC.md | Questão em aberto | Endurecer as permissões do CRUD de webhooks | TRANSCRICAO | [09:37] Sofia |
 | RFC-QA-04 | docs/RFC.md | Questão em aberto | Aviso ao cliente por email quando o webhook falha | TRANSCRICAO | [09:37] Larissa |
-| RFC-N1 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | RFC-N1. Como a secret é protegida em repouso, já que o worker precisa dela para assinar. A reunião prevê a revisão | TRANSCRICAO | [09:46] Sofia |
-| RFC-N2 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | RFC-N2. Durante as 24 h de rotação, qual secret assina o envio. A reunião decidiu só que a antiga continua válida | TRANSCRICAO | [09:21] Sofia |
-| RFC-N3 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | RFC-N3. Se um usuário autenticado pode cadastrar webhook para qualquer customer. A reunião decidiu que o customer | TRANSCRICAO | [09:32] Larissa |
+| RFC-N1 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | Como a secret é protegida em repouso, já que o worker precisa dela para assinar. A reunião prevê a revisão de… | TRANSCRICAO | [09:46] Sofia |
+| RFC-N2 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | Durante as 24 h de rotação, qual secret assina o envio. A reunião decidiu só que a antiga continua válida | TRANSCRICAO | [09:21] Sofia |
+| RFC-N3 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | Se um usuário autenticado pode cadastrar webhook para qualquer customer. A reunião decidiu que o customer_id vem no… | TRANSCRICAO | [09:32] Larissa |
 | FDD-OT-01 | docs/FDD.md | Objetivo técnico | Avisar o cliente da mudança de status | TRANSCRICAO | [09:02] Marcos |
 | FDD-OT-02 | docs/FDD.md | Objetivo técnico | Nenhuma mudança de status sem evento, nenhum evento sem mudança de status | TRANSCRICAO | [09:06] Diego |
 | FDD-OT-03 | docs/FDD.md | Objetivo técnico | Cliente fora do ar não perde evento | TRANSCRICAO | [09:17] Diego |
@@ -191,7 +191,7 @@ Itens que a reunião não discutiu e o código não determina. Estão marcados c
 | PRD-RISCO-05 | docs/PRD.md | Risco | URL cadastrada aponta para a rede interna (SSRF); risco levantado na revisão do RFC, não na reunião |
 | RFC-RISCO-06 | docs/RFC.md | Risco | SSRF: URL https cadastrada apontando para a rede interna |
 | RFC-RISCO-07 | docs/RFC.md | Risco | RFC-N3 sem resposta |
-| RFC-N4 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | RFC-N4. Ordem por pedido com retentativas (ver riscos).  |
+| RFC-N4 | docs/RFC.md | Questão nova da revisão (a fala citada é o contexto) | Ordem por pedido com retentativas (ver riscos).  |
 | FDD-RES-05 | docs/FDD.md | Resiliência | Worker cai no meio do lote |
 | FDD-RES-08 | docs/FDD.md | Resiliência | Banco indisponível no polling |
 | FDD-RISCO-01 | docs/FDD.md | Risco | Ordem com retentativa: um evento em espera pode ser ultrapassado por um evento posterior do mesmo pedido |
