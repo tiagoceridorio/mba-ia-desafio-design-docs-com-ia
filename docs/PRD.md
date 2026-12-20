@@ -43,7 +43,7 @@ A aplicação atual é uma API REST em Node.js com Express, Prisma e MySQL, com 
 | PRD-OBJ-01 | Avisar a mudança de status em «tempo real» | Tempo entre a mudança de status e o primeiro envio ao cliente, com o cliente respondendo | **abaixo de 10 s** (medido no p95: definição de medição proposta por este PRD) | [09:02] Marcos |
 | PRD-OBJ-02 | Tirar os clientes do polling | Clientes que pediram a feature (Atlas, MaxDistribuição, Nova Cargo) recebendo eventos | **3 de 3** após o lançamento (meta proposta por este PRD; a reunião não definiu meta de adoção) | [09:00] Marcos |
 | PRD-OBJ-03 | Não perder aviso por indisponibilidade temporária do cliente | Janela coberta por retentativas antes de o evento ir para a DLQ | **cerca de 15 h** (1m/5m/30m/2h/12h) | [09:17] Diego, [09:17] Marcos |
-| PRD-OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints**: estimativa da Tech Lead («eu chuto três sprints»), ainda a confirmar com a Atlas, que pediu o fim de novembro | [09:46] Larissa, [09:47] Larissa, [09:45] Marcos, [09:47] Marcos |
+| PRD-OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints**: estimativa da Tech Lead («eu chuto três sprints»), ainda a confirmar com a Atlas, que pediu o fim de novembro | [09:46] Larissa, [09:45] Marcos, [09:47] Larissa, [09:47] Marcos |
 
 O polling de 2 s acrescenta até 2 s de espera antes do envio, o que foi aceito por caber com folga na meta de 10 s ([09:10] Larissa, que chamou isso de «latência mínima de 2 segundos no pior caso»). A medição do PRD-OBJ-01 está definida no FDD, seção 9 (`webhook_first_attempt_latency_seconds`).
 
@@ -86,7 +86,7 @@ Itens descartados ou adiados na reunião:
 | PRD-FR-08 | O usuário consulta as últimas 100 entregas de um webhook, com sucesso ou falha, payload, resposta e tempo de resposta (`GET /webhooks/:id/deliveries`) | [09:34] Marcos |
 | PRD-FR-09 | O cliente pede uma nova secret pela API; a antiga continua válida por 24 h | [09:21] Sofia |
 | PRD-FR-10 | Um administrador reenvia manualmente um evento da DLQ (`POST /admin/webhooks/dead-letter/:id/replay`), e o reenvio fica registrado com o autor | [09:18] Diego, [09:36] Sofia |
-| PRD-FR-11 | O sistema retenta automaticamente o envio que falhou e, esgotadas as tentativas, guarda o evento na DLQ com o motivo | [09:15] Diego, [09:18] Diego |
+| PRD-FR-11 | O sistema retenta automaticamente o envio que falhou e, esgotadas as tentativas, guarda o evento na DLQ com o motivo | [09:18] Diego, [09:15] Diego |
 | PRD-FR-12 | O aviso leva `event_id`, `event_type`, `timestamp` ISO 8601, `order_id`, `order_number`, `from_status`, `to_status`, `customer_id` e `total_cents`, sem os itens | [09:43] Diego |
 | PRD-FR-13 | O aviso reflete o pedido no momento da mudança de status, mesmo que o pedido mude depois | [09:52] Larissa |
 
@@ -117,7 +117,7 @@ A ressalva do PRD-NFR-11 sobre retentativas não foi discutida na reunião; ela 
 |---|---|---|---|---|
 | PRD-DEC-01 | Outbox no MySQL, na mesma transação ([09:08] Larissa) | Nenhuma mudança de status sem aviso; sem infraestrutura nova | A tabela cresce; latência ligada ao polling | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) |
 | PRD-DEC-02 | Worker separado, polling de 2 s ([09:10] Larissa) | Simples; independe da API | Até 2 s de atraso; um worker só limita a vazão | [ADR-002](adrs/ADR-002-worker-separado-em-polling.md) |
-| PRD-DEC-03 | 5 retentativas em ~15 h, depois DLQ em tabela separada ([09:17] Larissa, [09:18] Diego) | Cobre manutenções longas; o evento não fica pendurado para sempre | Aviso pode chegar horas depois; reenvio manual | [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) |
+| PRD-DEC-03 | 5 retentativas em ~15 h, depois DLQ em tabela separada ([09:17] Diego, [09:18] Diego; contagem fechada no ADR-003) | Cobre manutenções longas; o evento não fica pendurado para sempre | Aviso pode chegar horas depois; reenvio manual | [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) |
 | PRD-DEC-04 | At-least-once com `X-Event-Id` ([09:26] Larissa) | Simples; padrão de mercado (Stripe, GitHub) | O cliente precisa descartar repetições | [ADR-004](adrs/ADR-004-at-least-once-com-x-event-id.md) |
 | PRD-DEC-05 | HMAC-SHA256 com secret por endpoint e rotação de 24 h ([09:22] Sofia) | Vazamento limitado a um endpoint; troca sem parada | Uma secret por endpoint para guardar | [ADR-005](adrs/ADR-005-hmac-sha256-secret-por-endpoint.md) |
 | PRD-DEC-06 | Reuso dos padrões do projeto ([09:30] Larissa) | Consistência; nada novo para operar | Herda os limites atuais | [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md) |
