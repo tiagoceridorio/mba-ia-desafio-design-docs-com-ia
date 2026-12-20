@@ -39,33 +39,33 @@ flowchart LR
 
 ## Alternativas consideradas
 
-| Alternativa | Por que foi descartada | Origem |
-|---|---|---|
-| Envio síncrono dentro de `changeStatus` | Um cliente lento travaria a mudança de status de outros pedidos, e um cliente fora do ar obrigaria a escolher entre perder o aviso ou desfazer a mudança | [09:04] Bruno, [09:06] Diego |
-| Fila em Redis Streams ou Redis Cluster | Infraestrutura nova para operar; overengineering para um time pequeno | [09:07] Larissa, [09:07] Diego |
-| Trigger do MySQL para acordar o worker | MySQL não notifica processo externo (não tem NOTIFY/LISTEN); exigiria improviso | [09:09] Bruno, [09:09] Diego |
-| Worker dentro do processo da API | Se a API reinicia, o envio para junto | [09:11] Diego |
-| Retry indefinido, ou só 3 tentativas | Indefinido deixa evento pendurado para sempre; 3 tentativas em 30 min matam o evento numa indisponibilidade comum de 2 h | [09:15] Diego, [09:16] Bruno, [09:16] Diego |
-| Exactly-once | Exigiria coordenação dos dois lados; muito mais complexo | [09:25] Diego |
-| Secret global da plataforma | Um vazamento atingiria todos os clientes | [09:21] Sofia |
+| ID | Alternativa | Por que foi descartada | Origem |
+|---|---|---|---|
+| RFC-ALT-01 | Envio síncrono dentro de `changeStatus` | Um cliente lento travaria a mudança de status de outros pedidos, e um cliente fora do ar obrigaria a escolher entre perder o aviso ou desfazer a mudança | [09:04] Bruno, [09:06] Diego |
+| RFC-ALT-02 | Fila em Redis Streams ou Redis Cluster | Infraestrutura nova para operar; overengineering para um time pequeno | [09:07] Larissa, [09:07] Diego |
+| RFC-ALT-03 | Trigger do MySQL para acordar o worker | MySQL não notifica processo externo (não tem NOTIFY/LISTEN); exigiria improviso | [09:09] Bruno, [09:09] Diego |
+| RFC-ALT-04 | Worker dentro do processo da API | Se a API reinicia, o envio para junto | [09:11] Diego |
+| RFC-ALT-05 | Retry indefinido, ou só 3 tentativas | Indefinido deixa evento pendurado para sempre; 3 tentativas em 30 min matam o evento numa indisponibilidade comum de 2 h | [09:15] Diego, [09:16] Bruno, [09:16] Diego |
+| RFC-ALT-06 | Exactly-once | Exigiria coordenação dos dois lados; muito mais complexo | [09:25] Diego |
+| RFC-ALT-07 | Secret global da plataforma | Um vazamento atingiria todos os clientes | [09:21] Sofia |
 
 ## Questões em aberto
 
 Levantadas na reunião e não decididas ou adiadas:
 
-1. **Rate limiting de envio por cliente.** Se 50 pedidos mudam em um minuto, o cliente recebe 50 chamadas. Ficou como «observar e decidir depois» ([09:38] Diego, [09:39] Larissa).
-2. **Escalar para mais de um worker.** Particionar por `order_id` ou usar lock pessimista; enquanto houver um só, a ordem por pedido vale ([09:13] Diego, [09:13] Larissa).
-3. **Endurecer as permissões do CRUD de webhooks.** Hoje qualquer papel autenticado pode usar; «mais pra frente a gente pode endurecer» ([09:37] Sofia).
-4. **Aviso ao cliente por email quando o webhook falha.** Fora desta fase; talvez na próxima, depois de medir o impacto ([09:37] Larissa, [09:38] Marcos).
+1. **RFC-QA-01. Rate limiting de envio por cliente.** Se 50 pedidos mudam em um minuto, o cliente recebe 50 chamadas. Ficou como «observar e decidir depois» ([09:38] Diego, [09:39] Larissa).
+2. **RFC-QA-02. Escalar para mais de um worker.** Particionar por `order_id` ou usar lock pessimista; enquanto houver um só, a ordem por pedido vale ([09:13] Diego, [09:13] Larissa).
+3. **RFC-QA-03. Endurecer as permissões do CRUD de webhooks.** Hoje qualquer papel autenticado pode usar; «mais pra frente a gente pode endurecer» ([09:37] Sofia).
+4. **RFC-QA-04. Aviso ao cliente por email quando o webhook falha.** Fora desta fase; talvez na próxima, depois de medir o impacto ([09:37] Larissa, [09:38] Marcos).
 
 ### Pontos novos desta revisão (não foram levantados na reunião)
 
 Inferências da redação a partir das decisões; ficam separados das questões da reunião para não confundir a origem:
 
-- **N1.** Como a secret é protegida em repouso, já que o worker precisa dela para assinar. A reunião prevê a revisão de segurança de HMAC e geração de secret antes do deploy ([09:46] Sofia), que é o lugar natural para fechar isso.
-- **N2.** Durante as 24 h de rotação, qual secret assina o envio. A reunião decidiu só que a antiga continua válida ([09:21] Sofia).
-- **N3.** Se um usuário autenticado pode cadastrar webhook para qualquer customer. A reunião decidiu que o `customer_id` vem no body ou no path, não do JWT ([09:32] Larissa), mas não discutiu a checagem de dono.
-- **N4.** Ordem por pedido com retentativas (ver riscos).
+- **RFC-N1.** Como a secret é protegida em repouso, já que o worker precisa dela para assinar. A reunião prevê a revisão de segurança de HMAC e geração de secret antes do deploy ([09:46] Sofia), que é o lugar natural para fechar isso.
+- **RFC-N2.** Durante as 24 h de rotação, qual secret assina o envio. A reunião decidiu só que a antiga continua válida ([09:21] Sofia).
+- **RFC-N3.** Se um usuário autenticado pode cadastrar webhook para qualquer customer. A reunião decidiu que o `customer_id` vem no body ou no path, não do JWT ([09:32] Larissa), mas não discutiu a checagem de dono.
+- **RFC-N4.** Ordem por pedido com retentativas (ver riscos).
 
 ## Impacto e riscos
 
@@ -77,16 +77,16 @@ Inferências da redação a partir das decisões; ficam separados das questões 
 
 **Riscos:**
 
-| Risco | Efeito | Mitigação |
-|---|---|---|
-| Cliente não descarta repetições | Processa o mesmo evento duas vezes | Documentação destacada no portal do desenvolvedor ([09:26] Marcos) |
-| Worker único parado | Eventos acumulam e o atraso passa de 10 s | Monitorar o tamanho da fila pendente; escalar é a questão 2 |
-| Cliente fora por muito tempo | Evento chega com até ~15 h de atraso ou vai para a DLQ | Histórico de entregas visível ao cliente; replay por ADMIN |
-| Ordem por pedido com retentativas | Se o evento A de um pedido falha e aguarda retentativa, o evento B do mesmo pedido pode ser enviado antes; o cliente recebe SHIPPED antes de PROCESSING | A reunião só decidiu a ordem no caso de worker único ([09:12] Diego); o payload leva `from_status`, `to_status` e o timestamp para o cliente reordenar; segurar os eventos seguintes do pedido é decisão a tomar na revisão |
-| Outbox crescendo | Leitura mais lenta | Índices na outbox; arquivar entregues é trabalho fora deste escopo ([09:08] Diego) |
-| SSRF: URL https cadastrada apontando para a rede interna | O worker faria chamadas para dentro da nossa infraestrutura | Bloquear destinos internos no cadastro e no envio (FDD, seção 8); revisão de segurança |
-| N3 sem resposta | Um usuário poderia apontar eventos de outro customer para a URL dele | Decidir na revisão antes do deploy |
-| Prazo | A Atlas pediu o fim de novembro; a estimativa é de 3 sprints com 2 dias úteis de revisão de segurança ([09:45] Marcos, [09:46] Larissa, [09:46] Sofia) | Confirmar o prazo com o cliente ([09:47] Marcos) |
+| ID | Risco | Efeito | Mitigação |
+|---|---|---|---|
+| RFC-RISCO-01 | Cliente não descarta repetições | Processa o mesmo evento duas vezes | Documentação destacada no portal do desenvolvedor ([09:26] Marcos) |
+| RFC-RISCO-02 | Worker único ([09:12] Diego) parado | Eventos acumulam e o atraso passa de 10 s | Monitorar o tamanho da fila pendente; escalar é a RFC-QA-02 |
+| RFC-RISCO-03 | Cliente fora por muito tempo ([09:17] Marcos) | Evento chega com até ~15 h de atraso ou vai para a DLQ | Histórico de entregas visível ao cliente; replay por ADMIN |
+| RFC-RISCO-04 | Ordem por pedido com retentativas | Se o evento A de um pedido falha e aguarda retentativa, o evento B do mesmo pedido pode ser enviado antes; o cliente recebe SHIPPED antes de PROCESSING | A reunião só decidiu a ordem no caso de worker único ([09:12] Diego); o payload leva `from_status`, `to_status` e o timestamp para o cliente reordenar; segurar os eventos seguintes do pedido é decisão a tomar na revisão |
+| RFC-RISCO-05 | Outbox crescendo | Leitura mais lenta | Índices na outbox; arquivar entregues é trabalho fora deste escopo ([09:08] Diego) |
+| RFC-RISCO-06 | SSRF: URL https cadastrada apontando para a rede interna | O worker faria chamadas para dentro da nossa infraestrutura | Bloquear destinos internos no cadastro e no envio (FDD, seção 8); revisão de segurança |
+| RFC-RISCO-07 | RFC-N3 sem resposta | Um usuário poderia apontar eventos de outro customer para a URL dele | Decidir na revisão antes do deploy |
+| RFC-RISCO-08 | Prazo | A Atlas pediu o fim de novembro; a estimativa é de 3 sprints com 2 dias úteis de revisão de segurança ([09:45] Marcos, [09:46] Larissa, [09:46] Sofia) | Confirmar o prazo com o cliente ([09:47] Marcos) |
 
 **Fora de escopo:** painel visual para o cliente ([09:40] Larissa), webhooks de entrada ([09:02] Marcos), ordem global de eventos ([09:13] Larissa) e arquivamento de linhas entregues ([09:08] Diego).
 

@@ -40,12 +40,12 @@ A aplicação atual é uma API REST em Node.js com Express, Prisma e MySQL, com 
 
 | ID | Objetivo | Métrica | Meta | Origem |
 |---|---|---|---|---|
-| OBJ-01 | Avisar a mudança de status em «tempo real» | Tempo entre a mudança de status e o primeiro envio ao cliente, com o cliente respondendo | **abaixo de 10 s** (medido no p95: definição de medição proposta por este PRD) | [09:02] Marcos |
-| OBJ-02 | Tirar os clientes do polling | Clientes que pediram a feature (Atlas, MaxDistribuição, Nova Cargo) recebendo eventos | **3 de 3** após o lançamento (meta proposta por este PRD; a reunião não definiu meta de adoção) | [09:00] Marcos |
-| OBJ-03 | Não perder aviso por indisponibilidade temporária do cliente | Janela coberta por retentativas antes de o evento ir para a DLQ | **cerca de 15 h** (1m/5m/30m/2h/12h) | [09:17] Diego, [09:17] Marcos |
-| OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints**: estimativa da Tech Lead («eu chuto três sprints»), ainda a confirmar com a Atlas, que pediu o fim de novembro | [09:46] Larissa, [09:47] Larissa, [09:45] Marcos, [09:47] Marcos |
+| PRD-OBJ-01 | Avisar a mudança de status em «tempo real» | Tempo entre a mudança de status e o primeiro envio ao cliente, com o cliente respondendo | **abaixo de 10 s** (medido no p95: definição de medição proposta por este PRD) | [09:02] Marcos |
+| PRD-OBJ-02 | Tirar os clientes do polling | Clientes que pediram a feature (Atlas, MaxDistribuição, Nova Cargo) recebendo eventos | **3 de 3** após o lançamento (meta proposta por este PRD; a reunião não definiu meta de adoção) | [09:00] Marcos |
+| PRD-OBJ-03 | Não perder aviso por indisponibilidade temporária do cliente | Janela coberta por retentativas antes de o evento ir para a DLQ | **cerca de 15 h** (1m/5m/30m/2h/12h) | [09:17] Diego, [09:17] Marcos |
+| PRD-OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints**: estimativa da Tech Lead («eu chuto três sprints»), ainda a confirmar com a Atlas, que pediu o fim de novembro | [09:46] Larissa, [09:47] Larissa, [09:45] Marcos, [09:47] Marcos |
 
-O polling de 2 s acrescenta até 2 s de espera antes do envio, o que foi aceito por caber com folga na meta de 10 s ([09:10] Larissa, que chamou isso de «latência mínima de 2 segundos no pior caso»). A medição do OBJ-01 está definida no FDD, seção 9 (`webhook_first_attempt_latency_seconds`).
+O polling de 2 s acrescenta até 2 s de espera antes do envio, o que foi aceito por caber com folga na meta de 10 s ([09:10] Larissa, que chamou isso de «latência mínima de 2 segundos no pior caso»). A medição do PRD-OBJ-01 está definida no FDD, seção 9 (`webhook_first_attempt_latency_seconds`).
 
 ## 5. Escopo
 
@@ -61,16 +61,16 @@ O polling de 2 s acrescenta até 2 s de espera antes do envio, o que foi aceito 
 
 Itens descartados ou adiados na reunião:
 
-| Item | Situação | Origem |
-|---|---|---|
-| Email avisando o cliente de que o webhook está falhando | Adiado: «fora de escopo dessa fase», talvez na próxima, depois de medir o impacto | [09:37] Larissa, [09:38] Marcos |
-| Painel visual para o cliente ver os webhooks | Descartado nesta fase: só endpoints; painel é projeto do time de frontend | [09:40] Larissa |
-| Rate limiting de envio por cliente | Adiado: observar e decidir depois | [09:39] Larissa |
-| Webhooks de entrada (o cliente enviar para a plataforma) | Descartado: os clientes querem só receber | [09:02] Marcos |
-| Garantia de ordem global dos eventos | Descartada: os clientes não pediram | [09:13] Larissa, [09:14] Marcos |
-| Mais de um worker em paralelo | Adiado: «problema do futuro» | [09:13] Diego |
-| Arquivamento das entregas antigas | Fora desta feature | [09:08] Diego |
-| Itens do pedido no aviso | Descartado: o cliente consulta `GET /orders/:id` se quiser detalhes | [09:43] Diego |
+| ID | Item | Situação | Origem |
+|---|---|---|---|
+| PRD-FORA-01 | Email avisando o cliente de que o webhook está falhando | Adiado: «fora de escopo dessa fase», talvez na próxima, depois de medir o impacto | [09:37] Larissa, [09:38] Marcos |
+| PRD-FORA-02 | Painel visual para o cliente ver os webhooks | Descartado nesta fase: só endpoints; painel é projeto do time de frontend | [09:40] Larissa |
+| PRD-FORA-03 | Rate limiting de envio por cliente | Adiado: observar e decidir depois | [09:39] Larissa |
+| PRD-FORA-04 | Webhooks de entrada (o cliente enviar para a plataforma) | Descartado: os clientes querem só receber | [09:02] Marcos |
+| PRD-FORA-05 | Garantia de ordem global dos eventos | Descartada: os clientes não pediram | [09:13] Larissa, [09:14] Marcos |
+| PRD-FORA-06 | Mais de um worker em paralelo | Adiado: «problema do futuro» | [09:13] Diego |
+| PRD-FORA-07 | Arquivamento das entregas antigas | Fora desta feature | [09:08] Diego |
+| PRD-FORA-08 | Itens do pedido no aviso | Descartado: o cliente consulta `GET /orders/:id` se quiser detalhes | [09:43] Diego |
 
 ## 6. Requisitos funcionais
 
@@ -113,44 +113,44 @@ A ressalva do PRD-NFR-11 sobre retentativas não foi discutida na reunião; ela 
 
 ## 8. Decisões e trade-offs principais
 
-| Decisão | Ganho | Custo aceito | ADR |
-|---|---|---|---|
-| Outbox no MySQL, na mesma transação | Nenhuma mudança de status sem aviso; sem infraestrutura nova | A tabela cresce; latência ligada ao polling | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) |
-| Worker separado, polling de 2 s | Simples; independe da API | Até 2 s de atraso; um worker só limita a vazão | [ADR-002](adrs/ADR-002-worker-separado-em-polling.md) |
-| 5 retentativas em ~15 h, depois DLQ em tabela separada | Cobre manutenções longas; o evento não fica pendurado para sempre | Aviso pode chegar horas depois; reenvio manual | [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) |
-| At-least-once com `X-Event-Id` | Simples; padrão de mercado (Stripe, GitHub) | O cliente precisa descartar repetições | [ADR-004](adrs/ADR-004-at-least-once-com-x-event-id.md) |
-| HMAC-SHA256 com secret por endpoint e rotação de 24 h | Vazamento limitado a um endpoint; troca sem parada | Uma secret por endpoint para guardar | [ADR-005](adrs/ADR-005-hmac-sha256-secret-por-endpoint.md) |
-| Reuso dos padrões do projeto | Consistência; nada novo para operar | Herda os limites atuais | [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md) |
+| ID | Decisão | Ganho | Custo aceito | ADR |
+|---|---|---|---|---|
+| PRD-DEC-01 | Outbox no MySQL, na mesma transação ([09:08] Larissa) | Nenhuma mudança de status sem aviso; sem infraestrutura nova | A tabela cresce; latência ligada ao polling | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) |
+| PRD-DEC-02 | Worker separado, polling de 2 s ([09:10] Larissa) | Simples; independe da API | Até 2 s de atraso; um worker só limita a vazão | [ADR-002](adrs/ADR-002-worker-separado-em-polling.md) |
+| PRD-DEC-03 | 5 retentativas em ~15 h, depois DLQ em tabela separada ([09:17] Larissa, [09:18] Diego) | Cobre manutenções longas; o evento não fica pendurado para sempre | Aviso pode chegar horas depois; reenvio manual | [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) |
+| PRD-DEC-04 | At-least-once com `X-Event-Id` ([09:26] Larissa) | Simples; padrão de mercado (Stripe, GitHub) | O cliente precisa descartar repetições | [ADR-004](adrs/ADR-004-at-least-once-com-x-event-id.md) |
+| PRD-DEC-05 | HMAC-SHA256 com secret por endpoint e rotação de 24 h ([09:22] Sofia) | Vazamento limitado a um endpoint; troca sem parada | Uma secret por endpoint para guardar | [ADR-005](adrs/ADR-005-hmac-sha256-secret-por-endpoint.md) |
+| PRD-DEC-06 | Reuso dos padrões do projeto ([09:30] Larissa) | Consistência; nada novo para operar | Herda os limites atuais | [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md) |
 
 ## 9. Dependências
 
-| Dependência | Tipo | Situação |
-|---|---|---|
-| Fluxo de mudança de status em `OrderService.changeStatus` (src/modules/orders/order.service.ts) | Interna, código | Existe; ganha a gravação do aviso |
-| Banco MySQL existente (prisma/schema.prisma) | Interna, infraestrutura | Existe; ganha as tabelas da feature (FDD, seção 4) |
-| Novo processo de envio, separado da API | Interna, operação | A implantar |
-| Revisão de segurança da Sofia, 2 dias úteis antes do deploy | Pessoa | A agendar ([09:46] Sofia, [09:49] Sofia) |
-| Documentação no portal do desenvolvedor (dedup, assinatura, integração) | Produto | Com o Marcos ([09:26] Marcos, [09:40] Marcos) |
-| Endpoints https dos clientes, que respondam 2xx em até 10 s | Externa, clientes | A combinar com cada cliente |
-| Confirmação do prazo com a Atlas | Externa, cliente | Com o Marcos ([09:47] Marcos) |
+| ID | Dependência | Tipo | Situação |
+|---|---|---|---|
+| PRD-DEP-01 | Fluxo de mudança de status em `OrderService.changeStatus` (src/modules/orders/order.service.ts) | Interna, código | Existe; ganha a gravação do aviso |
+| PRD-DEP-02 | Banco MySQL existente (prisma/schema.prisma) | Interna, infraestrutura | Existe; ganha as tabelas da feature (FDD, seção 4) |
+| PRD-DEP-03 | Novo processo de envio, separado da API ([09:11] Diego) | Interna, operação | A implantar |
+| PRD-DEP-04 | Revisão de segurança da Sofia, 2 dias úteis antes do deploy | Pessoa | A agendar ([09:46] Sofia, [09:49] Sofia) |
+| PRD-DEP-05 | Documentação no portal do desenvolvedor (dedup, assinatura, integração) | Produto | Com o Marcos ([09:26] Marcos, [09:40] Marcos) |
+| PRD-DEP-06 | Endpoints https dos clientes ([09:23] Sofia), que respondam em até 10 s ([09:42] Diego) | Externa, clientes | A combinar com cada cliente |
+| PRD-DEP-07 | Confirmação do prazo com a Atlas | Externa, cliente | Com o Marcos ([09:47] Marcos) |
 
 ## 10. Riscos e mitigação
 
 Probabilidade e impacto são estimativas da redação deste PRD, para a revisão do time.
 
-| Risco | Probabilidade | Impacto | Mitigação |
-|---|---|---|---|
-| Atlas migra para o concorrente se a entrega atrasar ([09:00] Marcos) | Média | Alto | Confirmar com a Atlas a estimativa de 3 sprints contra o pedido de fim de novembro ([09:47] Marcos: «Eu confirmo prazo com eles»); escopo enxuto, sem email nem painel |
-| Cliente não descarta repetições e processa o mesmo evento duas vezes | Média | Médio | Documentação destacada no portal ([09:26] Marcos); `X-Event-Id` em todo envio |
-| Eventos de um pedido chegam fora de ordem quando há retentativa | Média | Médio | `from_status`, `to_status` e `timestamp` no aviso para o cliente reordenar; decisão de segurar eventos na revisão do RFC |
-| Worker único parado acumula avisos e passa dos 10 s | Baixa | Alto | Alertas de fila e de worker parado, sugeridos no FDD (seção 9) e a decidir pela operação |
-| URL cadastrada aponta para a rede interna (SSRF); risco levantado na revisão do RFC, não na reunião | Baixa | Alto | Proposta do FDD: bloquear destinos internos no cadastro e no envio; decisão na revisão de segurança |
-| Vazamento de secret | Baixa | Alto | Secret por endpoint, rotação com 24 h e secret fora dos logs ([09:21] Sofia, [09:22] Diego) |
-| Cliente bombardeado por muitos avisos num minuto ([09:38] Diego) | Baixa | Médio | Observar o volume por cliente e decidir rate limiting depois ([09:39] Larissa) |
+| ID | Risco | Probabilidade | Impacto | Mitigação |
+|---|---|---|---|---|
+| PRD-RISCO-01 | Atlas migra para o concorrente se a entrega atrasar ([09:00] Marcos) | Média | Alto | Confirmar com a Atlas a estimativa de 3 sprints contra o pedido de fim de novembro ([09:47] Marcos: «Eu confirmo prazo com eles»); escopo enxuto, sem email nem painel |
+| PRD-RISCO-02 | Cliente não descarta repetições e processa o mesmo evento duas vezes | Média | Médio | Documentação destacada no portal ([09:26] Marcos); `X-Event-Id` em todo envio |
+| PRD-RISCO-03 | Eventos de um pedido chegam fora de ordem quando há retentativa | Média | Médio | `from_status`, `to_status` e `timestamp` no aviso para o cliente reordenar; decisão de segurar eventos na revisão do RFC |
+| PRD-RISCO-04 | Worker único ([09:12] Diego) parado acumula avisos e passa dos 10 s | Baixa | Alto | Alertas de fila e de worker parado, sugeridos no FDD (seção 9) e a decidir pela operação |
+| PRD-RISCO-05 | URL cadastrada aponta para a rede interna (SSRF); risco levantado na revisão do RFC, não na reunião | Baixa | Alto | Proposta do FDD: bloquear destinos internos no cadastro e no envio; decisão na revisão de segurança |
+| PRD-RISCO-06 | Vazamento de secret | Baixa | Alto | Secret por endpoint, rotação com 24 h e secret fora dos logs ([09:21] Sofia, [09:22] Diego) |
+| PRD-RISCO-07 | Cliente bombardeado por muitos avisos num minuto ([09:38] Diego) | Baixa | Médio | Observar o volume por cliente e decidir rate limiting depois ([09:39] Larissa) |
 
 ## 11. Critérios de aceitação
 
-1. Um cliente com webhook para SHIPPED recebe, em menos de 10 s (p95, conforme o OBJ-01), um aviso assinado quando um pedido dele vai para SHIPPED; e não recebe nada quando o pedido vai para PAID.
+1. Um cliente com webhook para SHIPPED recebe, em menos de 10 s (p95, conforme o PRD-OBJ-01), um aviso assinado quando um pedido dele vai para SHIPPED; e não recebe nada quando o pedido vai para PAID.
 2. O cliente confere a assinatura do aviso com a secret recebida no cadastro.
 3. Cadastrar uma URL http é recusado com erro de validação.
 4. Um endpoint fora do ar por 2 horas recebe o aviso quando volta, sem ação manual.
