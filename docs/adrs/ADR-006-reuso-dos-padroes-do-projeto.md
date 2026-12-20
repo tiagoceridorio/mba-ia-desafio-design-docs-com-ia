@@ -57,7 +57,7 @@ Opção 1, reuso máximo do que já existe ([09:30] Larissa «Decisão»):
 **Ruins:**
 
 - O `OrderService` passa a depender do módulo de webhooks dentro da transação de `changeStatus`.
-- O módulo fica preso às limitações dos padrões atuais. Por exemplo, o CRUD de webhooks aceita qualquer papel autenticado por enquanto, e endurecer isso fica para depois ([09:37] Sofia).
+- O módulo fica preso às limitações dos padrões atuais, e mudar um padrão passa a afetar mais um módulo.
 
 ## Prós e contras das opções
 

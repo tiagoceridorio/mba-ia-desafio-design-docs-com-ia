@@ -26,7 +26,7 @@ O endpoint do cliente pode estar fora do ar ou lento. Um cliente já ficou duas 
 
 Opção 2, backoff exponencial com teto. Uma falha (erro ou timeout) agenda nova tentativa ([09:15] Diego, [09:42] Diego). São 5 retentativas, com espera de 1 min, 5 min, 30 min, 2 h e 12 h. Somam 14 h 36 min, a «quase 15 horas» da reunião ([09:17] Diego, [09:17] Larissa «Decidido»).
 
-**Contagem:** o primeiro envio mais as 5 retentativas, no máximo 6 chamadas por evento. A reunião dá 5 intervalos, e cada intervalo precede uma retentativa.
+**Contagem, ponto ambíguo na reunião:** o resumo final diz «total 5 tentativas» ([09:48] Larissa), mas a progressão tem 5 intervalos e soma «quase 15 horas entre primeira falha e última tentativa» ([09:17] Diego). As duas leituras não fecham juntas: com 5 chamadas no total só cabem 4 intervalos (1m/5m/30m/2h, cerca de 2 h 36 min), o que contradiz as 15 horas. Este ADR adota a leitura que preserva a janela de 15 horas, a justificativa dada para não usar 3 tentativas ([09:16] Diego): o primeiro envio mais 5 retentativas, no máximo 6 chamadas por evento. `[A CONFIRMAR: Tech Lead confirma a contagem]`
 
 Esgotadas as retentativas, o evento vira falha permanente e vai para a tabela separada `webhook_dead_letter`, com o payload, o motivo da falha e o timestamp ([09:18] Diego, resumo em [09:48] Larissa). O reprocessamento é manual, por um endpoint de administração que recoloca o evento na outbox como pendente: `POST /admin/webhooks/dead-letter/:id/replay` ([09:18] Diego, [09:35] Diego). Esse endpoint exige o papel ADMIN e registra quem fez o replay ([09:36] Sofia, [09:36] Larissa).
 
@@ -49,7 +49,7 @@ Esgotadas as retentativas, o evento vira falha permanente e vai para a tabela se
 
 - Duas tabelas para manter (outbox e dead letter), e o replay precisa copiar de volta para a outbox.
 - Um evento pode chegar com até cerca de 15 horas de atraso, fora da meta de 10 s, quando o cliente está fora.
-- Avisar o cliente de que o webhook dele está falhando (por email) ficou fora desta fase ([09:37] Larissa). Até lá, a falha só aparece no histórico de entregas e na DLQ.
+- Avisar o cliente de que o webhook dele está falhando (por email) ficou fora desta fase ([09:37] Larissa). Até lá, o cliente não recebe aviso ativo; o histórico de entregas pedido na reunião mostra sucesso e falha ([09:34] Marcos).
 
 ## Prós e contras das opções
 

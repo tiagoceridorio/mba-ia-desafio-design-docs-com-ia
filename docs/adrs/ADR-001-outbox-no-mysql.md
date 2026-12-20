@@ -15,7 +15,7 @@ Aceito
 
 Três clientes B2B pediram para ser avisados quando o status dos pedidos muda. Hoje eles fazem polling em `GET /orders`, o que deixa a integração lenta e cara ([09:00] Marcos). Para eles, «tempo real» é qualquer coisa abaixo de 10 segundos ([09:02] Marcos).
 
-A mudança de status acontece em `OrderService.changeStatus` (src/modules/orders/order.service.ts), dentro de um `$transaction`. Essa transação atualiza a order, cria o registro em `OrderStatusHistory` e, em algumas transições, mexe no estoque ([09:04] Bruno; código: src/modules/orders/order.status.ts). O problema é garantir que todo status que mudou gere exatamente um evento a enviar, sem pôr uma chamada HTTP para o cliente dentro dessa transação.
+A mudança de status acontece em `OrderService.changeStatus` (src/modules/orders/order.service.ts), dentro de um `$transaction`. Essa transação atualiza a order, cria o registro em `OrderStatusHistory` e, em algumas transições, mexe no estoque ([09:04] Bruno; código: src/modules/orders/order.status.ts). O problema é garantir que toda mudança de status de interesse dos webhooks do cliente fique registrada para envio, sem pôr uma chamada HTTP para o cliente dentro dessa transação.
 
 ## Fatores de decisão
 
@@ -28,7 +28,7 @@ A mudança de status acontece em `OrderService.changeStatus` (src/modules/orders
 
 Opção 2, padrão outbox no MySQL existente. Dentro da mesma transação SQL que atualiza `orders` e `order_status_history`, inserir uma linha numa tabela `webhook_outbox` com o evento. Um worker separado lê essa tabela e faz as chamadas HTTP ([09:06] Diego). Se a transação commita, o evento existe; se dá rollback, o evento some junto. A decisão foi fechada em [09:08] Larissa: «Tá decidido então: outbox em MySQL».
 
-Se a inserção na outbox falhar, a transação inteira dá rollback ([09:40] Bruno, [09:41] Diego).
+Se a inserção na outbox falhar, a transação inteira dá rollback ([09:40] Bruno, [09:41] Diego). Só se insere quando algum webhook do customer quer aquele status ([09:34] Bruno, [09:34] Diego). O evento guarda o payload já renderizado no momento da inserção, um snapshot, para refletir o pedido de quando o status mudou ([09:52] Larissa, [09:52] Bruno «Decidido»). O id da linha é UUID, como no resto do projeto ([09:51] Larissa).
 
 ## Alternativas Consideradas
 

@@ -13,7 +13,7 @@ Aceito
 
 ## Contexto
 
-Com outbox e retentativas ([ADR-001](ADR-001-outbox-no-mysql.md), [ADR-003](ADR-003-retry-com-backoff-e-dlq.md)), um evento pode ser enviado mais de uma vez. Isso acontece, por exemplo, quando o cliente processou a chamada mas a resposta não chegou dentro do timeout. O sistema precisa dizer qual garantia oferece e como o cliente trata a repetição ([09:24] Diego, [09:25] Bruno).
+Com outbox e retentativas ([ADR-001](ADR-001-outbox-no-mysql.md), [ADR-003](ADR-003-retry-com-backoff-e-dlq.md)), um evento pode ser enviado mais de uma vez. Um exemplo (inferência, não citado na reunião) é quando o cliente processou a chamada mas a resposta não chegou dentro do timeout. O sistema precisa dizer qual garantia oferece e como o cliente trata a repetição ([09:24] Diego, [09:25] Bruno).
 
 ## Fatores de decisão
 
@@ -36,7 +36,7 @@ O Product Manager documenta esse comportamento em destaque no portal do desenvol
 
 **Boas:**
 
-- Implementação simples: retentar é sempre seguro do nosso lado.
+- Implementação simples: o lado emissor pode retentar sem coordenar com o cliente, desde que o cliente descarte repetições pelo `X-Event-Id`.
 - É o padrão de mercado; Stripe e GitHub fazem assim ([09:25] Diego).
 
 **Ruins:**

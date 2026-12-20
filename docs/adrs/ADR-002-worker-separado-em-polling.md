@@ -20,7 +20,7 @@ Com a outbox ([ADR-001](ADR-001-outbox-no-mysql.md)), alguém precisa ler os eve
 - Atender a meta de menos de 10 s ([09:02] Marcos).
 - Simplicidade, sem mecanismo improvisado de notificação ([09:09] Diego).
 - Disponibilidade: reiniciar a API não pode parar o envio ([09:11] Diego).
-- Ordem por pedido, que os clientes esperam ([09:12] Larissa, [09:14] Marcos).
+- Ordem de entrega dos eventos de um mesmo pedido ([09:12] Larissa pergunta); os clientes não pediram ordem global ([09:14] Marcos).
 
 ## Decisão
 
@@ -41,7 +41,7 @@ Por enquanto há um worker só. Ele processa em ordem de `created_at`, o que dá
 **Boas:**
 
 - Simples de entender e operar; 2 s cabem com folga na meta de 10 s ([09:09] Diego).
-- Uma falha na API não interrompe o envio, e vice-versa.
+- Reiniciar a API não interrompe o envio ([09:11] Diego).
 - Ordem por pedido garantida enquanto houver um worker ([09:12] Diego).
 
 **Ruins:**
