@@ -20,13 +20,13 @@ No código atual, a mudança de status é feita em `OrderService.changeStatus` (
 
 ## Proposta técnica
 
-1. **Registro do evento junto com a mudança de status.** `changeStatus` chama uma função `publishWebhookEvent(tx, order, fromStatus, toStatus)` que, no mesmo `tx`, insere o evento na `webhook_outbox` para cada webhook do customer interessado naquele status. Se ninguém quer o status, nada é inserido. Se a inserção falha, a mudança de status inteira é desfeita. O evento guarda o payload pronto no momento da inserção. Ver [ADR-001](adrs/ADR-001-outbox-no-mysql.md).
-2. **Worker separado.** Um processo próprio (`src/worker.ts`, `npm run worker`) lê os eventos pendentes mais antigos a cada 2 segundos, em lotes pequenos, e os envia. Há um worker só: isso garante a ordem dos eventos de um mesmo pedido. Ver [ADR-002](adrs/ADR-002-worker-separado-em-polling.md).
-3. **Envio e falhas.** Cada chamada tem timeout de 10 segundos. Falha ou timeout agenda uma retentativa: 1 envio inicial e até 5 retentativas, após 1 min, 5 min, 30 min, 2 h e 12 h. Esgotadas, o evento vai para a tabela `webhook_dead_letter`, de onde um ADMIN pode reenviá-lo. Ver [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md).
+1. **Registro do evento junto com a mudança de status.** a mudança de status passa a inserir, na mesma transação, o evento na `webhook_outbox` para cada webhook do customer interessado naquele status. Se ninguém quer o status, nada é inserido. Se a inserção falha, a mudança de status inteira é desfeita. O evento guarda o payload pronto no momento da inserção. Ver [ADR-001](adrs/ADR-001-outbox-no-mysql.md).
+2. **Worker separado.** Um processo próprio, separado da API, lê os eventos pendentes mais antigos a cada 2 segundos, em lotes pequenos, e os envia. Há um worker só, o que mantém a ordem de criação no primeiro envio; com retentativas, essa ordem pode se perder (ver riscos). Ver [ADR-002](adrs/ADR-002-worker-separado-em-polling.md).
+3. **Envio e falhas.** Cada chamada tem timeout de 10 segundos. Falha ou timeout agenda uma retentativa: 1 envio inicial e até 5 retentativas, após 1 min, 5 min, 30 min, 2 h e 12 h. A reunião diz «total 5 tentativas» no resumo ([09:48] Larissa), mas lista 5 intervalos que somam quase 15 horas ([09:17] Diego); adotamos a leitura que preserva as 15 horas, explicada no ADR-003. Esgotadas, o evento vai para a tabela `webhook_dead_letter`, de onde um ADMIN pode reenviá-lo. Ver [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md).
 4. **Garantia de entrega.** At-least-once, com `X-Event-Id` único por evento para o cliente descartar repetições. Ver [ADR-004](adrs/ADR-004-at-least-once-com-x-event-id.md).
 5. **Segurança.** Corpo assinado com HMAC-SHA256 no header `X-Signature`; secret única por endpoint, gerada por nós, com rotação e 24 h de convivência da antiga; só URLs https. Ver [ADR-005](adrs/ADR-005-hmac-sha256-secret-por-endpoint.md).
 6. **API de configuração.** Endpoints autenticados para cadastrar, editar, remover e listar webhooks de um customer, consultar o histórico de entregas e, só para ADMIN, reenviar um evento da DLQ. Os contratos estão no [FDD](FDD.md).
-7. **Padrões do projeto.** Módulo `src/modules/webhooks` no mesmo molde dos outros, erros `WEBHOOK_*` sobre `AppError`, Pino, Zod e o middleware de erro existente. Ver [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md).
+7. **Padrões do projeto.** O módulo novo segue o molde dos módulos existentes e reaproveita o tratamento de erro, o logger e a validação que o projeto já tem. Ver [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md).
 
 ```mermaid
 flowchart LR
@@ -58,12 +58,14 @@ Levantadas na reunião e não decididas ou adiadas:
 3. **Endurecer as permissões do CRUD de webhooks.** Hoje qualquer papel autenticado pode usar; «mais pra frente a gente pode endurecer» ([09:37] Sofia).
 4. **Aviso ao cliente por email quando o webhook falha.** Fora desta fase; talvez na próxima, depois de medir o impacto ([09:37] Larissa, [09:38] Marcos).
 
-Pontos que a reunião não tratou e que a revisão precisa fechar:
+### Pontos novos desta revisão (não foram levantados na reunião)
 
-5. Se o `X-Timestamp` entra na assinatura HMAC ou vai só como header ([09:44] Diego).
-6. Como a secret é protegida em repouso, já que o worker precisa dela para assinar. Fica para a revisão de segurança ([09:46] Sofia).
-7. Durante as 24 h de rotação, qual secret assina o envio.
-8. Se um usuário autenticado pode cadastrar webhook para qualquer customer, já que o `customer_id` vem no body ou no path e não do JWT ([09:32] Larissa).
+Inferências da redação a partir das decisões; ficam separados das questões da reunião para não confundir a origem:
+
+- **N1.** Como a secret é protegida em repouso, já que o worker precisa dela para assinar. A reunião prevê a revisão de segurança de HMAC e geração de secret antes do deploy ([09:46] Sofia), que é o lugar natural para fechar isso.
+- **N2.** Durante as 24 h de rotação, qual secret assina o envio. A reunião decidiu só que a antiga continua válida ([09:21] Sofia).
+- **N3.** Se um usuário autenticado pode cadastrar webhook para qualquer customer. A reunião decidiu que o `customer_id` vem no body ou no path, não do JWT ([09:32] Larissa), mas não discutiu a checagem de dono.
+- **N4.** Ordem por pedido com retentativas (ver riscos).
 
 ## Impacto e riscos
 
@@ -80,8 +82,9 @@ Pontos que a reunião não tratou e que a revisão precisa fechar:
 | Cliente não descarta repetições | Processa o mesmo evento duas vezes | Documentação destacada no portal do desenvolvedor ([09:26] Marcos) |
 | Worker único parado | Eventos acumulam e o atraso passa de 10 s | Monitorar o tamanho da fila pendente; escalar é a questão 2 |
 | Cliente fora por muito tempo | Evento chega com até ~15 h de atraso ou vai para a DLQ | Histórico de entregas visível ao cliente; replay por ADMIN |
-| Outbox crescendo | Leitura mais lenta | Índices em status e `created_at`; arquivar entregues é trabalho fora deste escopo ([09:08] Diego) |
-| Questão 8 sem resposta | Um usuário poderia apontar eventos de outro customer para a URL dele | Decidir na revisão antes do deploy |
+| Ordem por pedido com retentativas | Se o evento A de um pedido falha e aguarda retentativa, o evento B do mesmo pedido pode ser enviado antes; o cliente recebe SHIPPED antes de PROCESSING | A reunião só decidiu a ordem no caso de worker único ([09:12] Diego); o payload leva `from_status`, `to_status` e o timestamp para o cliente reordenar; segurar os eventos seguintes do pedido é decisão a tomar na revisão |
+| Outbox crescendo | Leitura mais lenta | Índices na outbox; arquivar entregues é trabalho fora deste escopo ([09:08] Diego) |
+| N3 sem resposta | Um usuário poderia apontar eventos de outro customer para a URL dele | Decidir na revisão antes do deploy |
 | Prazo | A Atlas pediu o fim de novembro; a estimativa é de 3 sprints com 2 dias úteis de revisão de segurança ([09:45] Marcos, [09:46] Larissa, [09:46] Sofia) | Confirmar o prazo com o cliente ([09:47] Marcos) |
 
 **Fora de escopo:** painel visual para o cliente ([09:40] Larissa), webhooks de entrada ([09:02] Marcos), ordem global de eventos ([09:13] Larissa) e arquivamento de linhas entregues ([09:08] Diego).

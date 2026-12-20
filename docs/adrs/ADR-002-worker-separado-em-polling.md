@@ -42,13 +42,14 @@ Por enquanto há um worker só. Ele processa em ordem de `created_at`, o que dá
 
 - Simples de entender e operar; 2 s cabem com folga na meta de 10 s ([09:09] Diego).
 - Reiniciar a API não interrompe o envio ([09:11] Diego).
-- Ordem por pedido garantida enquanto houver um worker ([09:12] Diego).
+- Ordem de criação mantida no primeiro envio enquanto houver um worker ([09:12] Diego).
 
 **Ruins:**
 
 - O worker faz consultas a cada 2 s mesmo sem eventos.
 - Um worker só é ponto único de vazão e de falha. Escalar exige particionar por `order_id` ou usar lock pessimista, o que perde a ordem implícita ([09:13] Diego). É uma limitação conhecida ([09:13] Larissa).
 - Mais um processo para implantar e monitorar.
+- Com retentativas ([ADR-003](ADR-003-retry-com-backoff-e-dlq.md)), um evento que aguarda nova tentativa pode ser ultrapassado por um evento posterior do mesmo pedido. A reunião não tratou esse caso; ele está nos riscos do [RFC](../RFC.md).
 
 ## Prós e contras das opções
 

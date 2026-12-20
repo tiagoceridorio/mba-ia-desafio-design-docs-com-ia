@@ -49,7 +49,7 @@ A reunião não discutiu outros algoritmos de assinatura. SHA-256 foi escolhido 
 
 - A plataforma guarda uma secret por endpoint. O worker precisa dela em forma utilizável para assinar, então ela não pode ser guardada só como hash. Como protegê-la em repouso não foi discutido na reunião e fica para o FDD e a revisão de segurança.
 - Durante as 24 h de convivência há duas secrets válidas, e o FDD precisa definir como o envio se comporta nesse período.
-- A assinatura cobre só o corpo. A reunião acrescentou o `X-Timestamp` para o cliente poder detectar replay se quiser ([09:44] Diego), mas não decidiu se ele entra na assinatura. Fica como questão em aberto.
+- A assinatura cobre só o corpo, como decidido ([09:22] Sofia). O `X-Timestamp` vai como header para o cliente poder detectar replay se quiser ([09:44] Diego), mas, fora da assinatura, ele não é autenticado: quem capturar um envio pode reenviá-lo com outro timestamp. O payload traz o seu próprio timestamp ([09:43] Diego), que está assinado.
 - A Engenheira de Segurança pediu dois dias úteis para revisar a geração de secret e o HMAC antes do deploy ([09:46] Sofia).
 
 ## Prós e contras das opções
