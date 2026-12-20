@@ -71,7 +71,7 @@ Inferências da redação a partir das decisões; ficam separados das questões 
 
 **Impacto no que existe:**
 
-- `changeStatus` ganha uma escrita a mais dentro da transação. Uma falha nessa escrita passa a desfazer a mudança de status ([09:40] Bruno).
+- `changeStatus` ganha, dentro da transação, uma leitura dos webhooks interessados e uma inserção por webhook. Uma falha nessa escrita passa a desfazer a mudança de status ([09:40] Bruno).
 - Um novo processo para implantar e monitorar (o worker), usando o mesmo banco e a mesma `DATABASE_URL` com PrismaClient próprio ([09:30] Bruno).
 - Novas tabelas no schema Prisma: a outbox, a dead letter, a configuração dos webhooks e o registro de entregas. A modelagem está no FDD.
 
@@ -84,6 +84,7 @@ Inferências da redação a partir das decisões; ficam separados das questões 
 | Cliente fora por muito tempo | Evento chega com até ~15 h de atraso ou vai para a DLQ | Histórico de entregas visível ao cliente; replay por ADMIN |
 | Ordem por pedido com retentativas | Se o evento A de um pedido falha e aguarda retentativa, o evento B do mesmo pedido pode ser enviado antes; o cliente recebe SHIPPED antes de PROCESSING | A reunião só decidiu a ordem no caso de worker único ([09:12] Diego); o payload leva `from_status`, `to_status` e o timestamp para o cliente reordenar; segurar os eventos seguintes do pedido é decisão a tomar na revisão |
 | Outbox crescendo | Leitura mais lenta | Índices na outbox; arquivar entregues é trabalho fora deste escopo ([09:08] Diego) |
+| SSRF: URL https cadastrada apontando para a rede interna | O worker faria chamadas para dentro da nossa infraestrutura | Bloquear destinos internos no cadastro e no envio (FDD, seção 8); revisão de segurança |
 | N3 sem resposta | Um usuário poderia apontar eventos de outro customer para a URL dele | Decidir na revisão antes do deploy |
 | Prazo | A Atlas pediu o fim de novembro; a estimativa é de 3 sprints com 2 dias úteis de revisão de segurança ([09:45] Marcos, [09:46] Larissa, [09:46] Sofia) | Confirmar o prazo com o cliente ([09:47] Marcos) |
 
