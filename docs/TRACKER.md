@@ -146,7 +146,7 @@ Gerado por script a partir das citações já presentes nos documentos e conferi
 | FDD-INT-07 | docs/FDD.md | Integração | src/routes/index.ts: Ganha webhooks: WebhookController em Controllers e router.use('/webhooks', ...) e… | CODIGO | src/routes/index.ts |
 | FDD-INT-08 | docs/FDD.md | Integração | src/app.ts: Instancia o repository, o service e o controller de webhooks junto dos outros módulos e passa o controller… | CODIGO | src/app.ts |
 | FDD-INT-09 | docs/FDD.md | Integração | src/config/database.ts: O worker chama createPrismaClient() para ter a sua instância | CODIGO | src/config/database.ts |
-| FDD-INT-10 | docs/FDD.md | Integração | src/server.ts: Modelo para src/worker.ts: mesmo bootstrap, logger.info de início e desligamento em SIGINT e SIGTERM | CODIGO | src/server.ts |
+| FDD-INT-10 | docs/FDD.md | Integração | src/server.ts: Modelo para o novo src/worker.ts (a criar): mesmo bootstrap, logger.info de início e desligamento em… | CODIGO | src/server.ts |
 | FDD-INT-11 | docs/FDD.md | Integração | src/shared/logger/index.ts: Reuso do logger; acrescentar .secret, .previousSecret e .signature aos redactPaths | CODIGO | src/shared/logger/index.ts |
 | FDD-INT-12 | docs/FDD.md | Integração | src/middlewares/request-logger.middleware.ts: Fonte do requestId (req.id) gravado na outbox (seção 9) | CODIGO | src/middlewares/request-logger.middleware.ts |
 | FDD-INT-13 | docs/FDD.md | Integração | src/modules/orders/order.controller.ts: changeStatus do controller repassa req.id ao service | CODIGO | src/modules/orders/order.controller.ts |

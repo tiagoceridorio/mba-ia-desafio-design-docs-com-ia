@@ -35,7 +35,7 @@ Padrões existentes, conferidos no código:
 Opção 1, reuso máximo do que já existe ([09:30] Larissa «Decisão»):
 
 - O módulo novo é `src/modules/webhooks` (proposto; ainda não existe), com a mesma estrutura dos outros ([09:27] Bruno).
-- O processamento do worker fica num arquivo dentro do módulo, como `webhook.worker.ts` ou `webhook.processor.ts`, e a entry-point é `src/worker.ts` ([09:28] Bruno). Ver [ADR-002](ADR-002-worker-separado-em-polling.md).
+- O processamento do worker fica num arquivo dentro do módulo, como `webhook.worker.ts` ou `webhook.processor.ts`, e a entry-point é um arquivo novo, `src/worker.ts` (a criar) ([09:28] Bruno). Ver [ADR-002](ADR-002-worker-separado-em-polling.md).
 - Os erros seguem o padrão de `AppError`, com códigos prefixados `WEBHOOK_`, como `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRED` ([09:28] Bruno, [09:29] Larissa).
 - Logs com o Pino existente; validação com schemas Zod; tratamento pelo middleware de erro existente ([09:29] Bruno, [09:30] Larissa).
 - O replay da DLQ usa o `requireRole` existente com o papel ADMIN ([09:36] Larissa).

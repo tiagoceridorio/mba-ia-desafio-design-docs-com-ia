@@ -8,6 +8,8 @@
 | Decisões | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) · [ADR-002](adrs/ADR-002-worker-separado-em-polling.md) · [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) · [ADR-004](adrs/ADR-004-at-least-once-com-x-event-id.md) · [ADR-005](adrs/ADR-005-hmac-sha256-secret-por-endpoint.md) · [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md) |
 | Rastreabilidade | [TRACKER](TRACKER.md) |
 
+**Arquivos novos × existentes.** Os caminhos em `src/modules/webhooks/` e o `src/worker.ts` são arquivos **novos, a criar** por esta feature; todos os outros caminhos citados existem hoje no repositório.
+
 **Convenção deste documento.** Cada regra traz a origem: `[hh:mm] Nome` quando veio da reunião, o caminho do arquivo quando veio do código. O que a reunião não decidiu e este FDD propõe está marcado como **(proposta do FDD)** e entra na revisão com o time.
 
 ## 1. Contexto e motivação técnica
@@ -87,7 +89,7 @@ Custo dentro da transação: uma leitura indexada por `customer_id` e N inserç�
 
 ### 5.2 FDD-FLUXO-02: Processamento pelo worker
 
-O worker é o processo `src/worker.ts`, iniciado com `npm run worker` ([09:11] Larissa, [09:28] Bruno). A lógica fica em `src/modules/webhooks/webhook.processor.ts`. O worker cria o seu próprio PrismaClient com `createPrismaClient()` (src/config/database.ts) e usa a mesma `DATABASE_URL` ([09:30] Bruno).
+O worker é o processo `src/worker.ts` (arquivo novo, a criar), iniciado com `npm run worker` ([09:11] Larissa, [09:28] Bruno). A lógica fica em `src/modules/webhooks/webhook.processor.ts` (arquivo novo). O worker cria o seu próprio PrismaClient com `createPrismaClient()` (src/config/database.ts) e usa a mesma `DATABASE_URL` ([09:30] Bruno).
 
 A decisão é ter um worker só ([09:12] Diego). Ainda assim, reinício com sobreposição ou execução acidental de dois processos não pode enviar o mesmo lote duas vezes, então a aquisição é atômica **(proposta do FDD)**:
 
@@ -289,7 +291,7 @@ Campos definidos na reunião ([09:43] Diego), sem os itens do pedido:
 
 ## 7. Matriz de erros
 
-Classes novas em `src/modules/webhooks/webhook.errors.ts`, estendendo as de src/shared/errors/http-errors.ts, com prefixo `WEBHOOK_` ([09:28] Bruno, [09:29] Larissa).
+Classes novas em `src/modules/webhooks/webhook.errors.ts` (arquivo novo), estendendo as de src/shared/errors/http-errors.ts, com prefixo `WEBHOOK_` ([09:28] Bruno, [09:29] Larissa).
 
 | ID | Código | HTTP | Classe base | Quando | Onde |
 |---|---|---|---|---|---|
@@ -377,7 +379,7 @@ A secret e a assinatura nunca vão para o log: entram nos `redactPaths` do logge
 | FDD-INT-07 | src/routes/index.ts | Ganha `webhooks: WebhookController` em `Controllers` e `router.use('/webhooks', ...)` e `router.use('/admin/webhooks', ...)`. |
 | FDD-INT-08 | src/app.ts | Instancia o repository, o service e o controller de webhooks junto dos outros módulos e passa o controller para `buildApiRouter`. |
 | FDD-INT-09 | src/config/database.ts | O worker chama `createPrismaClient()` para ter a sua instância ([09:30] Bruno). |
-| FDD-INT-10 | src/server.ts | Modelo para `src/worker.ts`: mesmo bootstrap, `logger.info` de início e desligamento em SIGINT e SIGTERM ([09:11] Larissa). |
+| FDD-INT-10 | src/server.ts | Modelo para o novo `src/worker.ts` (a criar): mesmo bootstrap, `logger.info` de início e desligamento em SIGINT e SIGTERM ([09:11] Larissa). |
 | FDD-INT-11 | src/shared/logger/index.ts | Reuso do `logger`; acrescentar `*.secret`, `*.previousSecret` e `*.signature` aos `redactPaths`. |
 | FDD-INT-12 | src/middlewares/request-logger.middleware.ts | Fonte do `requestId` (`req.id`) gravado na outbox (seção 9). |
 | FDD-INT-13 | src/modules/orders/order.controller.ts | `changeStatus` do controller repassa `req.id` ao service. |
@@ -392,7 +394,7 @@ Arquivos novos em `src/modules/webhooks/`, no molde de src/modules/orders/ ([09:
 - `webhook.processor.ts`, com o laço do worker ([09:28] Bruno);
 - `webhook.signer.ts`, com o HMAC.
 
-E `src/worker.ts`, a entry-point.
+E `src/worker.ts` (também novo), a entry-point.
 
 ## 12. Dependências e compatibilidade
 
