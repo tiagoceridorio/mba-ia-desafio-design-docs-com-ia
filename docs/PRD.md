@@ -30,22 +30,22 @@ A aplicação atual é uma API REST em Node.js com Express, Prisma e MySQL, com 
 
 **Cenários:**
 
-1. **Acompanhar a expedição.** A Nova Cargo cadastra um webhook só para SHIPPED e DELIVERED ([09:33] Marcos). Quando um pedido é enviado, o sistema dela recebe o aviso em segundos e dispara a logística.
+1. **Acompanhar a expedição.** A Nova Cargo cadastra um webhook só para SHIPPED e DELIVERED ([09:33] Marcos). Quando um pedido é enviado, o sistema dela recebe o aviso em segundos, sem consultar a API. O uso que o cliente faz do aviso não foi discutido; o exemplo de status é da reunião.
 2. **Cliente em manutenção.** O endpoint da MaxDistribuição fica 2 horas fora numa manutenção planejada ([09:16] Diego). Os avisos são retentados e chegam quando o endpoint volta, sem ação de ninguém.
 3. **Diagnóstico.** O integrador da Atlas acha que perdeu um aviso. Ele consulta o histórico de entregas do webhook e vê cada tentativa, com o status HTTP, a resposta e o tempo ([09:34] Marcos).
 4. **Falha definitiva.** Um endpoint ficou fora por mais de 15 horas, e o aviso foi para a fila de falhas. Quando o cliente volta, um administrador reenvia o aviso ([09:18] Diego).
-5. **Vazamento de secret.** O cliente desconfia que a secret vazou em log. Ele pede uma nova pela API e tem 24 horas para trocar nos sistemas dele ([09:21] Sofia, [09:22] Diego).
+5. **Vazamento de secret (cenário ilustrativo).** A reunião lembrou que um cliente já vazou secret em log de aplicação ([09:22] Diego). Se isso acontecer, o cliente pede uma nova pela API e tem 24 horas para trocar nos sistemas dele ([09:21] Sofia).
 
 ## 4. Objetivos e métricas de sucesso
 
 | ID | Objetivo | Métrica | Meta | Origem |
 |---|---|---|---|---|
-| OBJ-01 | Avisar a mudança de status em «tempo real» | Tempo entre a mudança de status e o primeiro envio ao cliente, no p95, com o cliente respondendo | **abaixo de 10 s** | [09:02] Marcos |
-| OBJ-02 | Tirar os clientes do polling | Clientes piloto (Atlas, MaxDistribuição, Nova Cargo) recebendo eventos em produção | **3 de 3** na entrega | [09:00] Marcos |
+| OBJ-01 | Avisar a mudança de status em «tempo real» | Tempo entre a mudança de status e o primeiro envio ao cliente, com o cliente respondendo | **abaixo de 10 s** (medido no p95: definição de medição proposta por este PRD) | [09:02] Marcos |
+| OBJ-02 | Tirar os clientes do polling | Clientes que pediram a feature (Atlas, MaxDistribuição, Nova Cargo) recebendo eventos | **3 de 3** após o lançamento (meta proposta por este PRD; a reunião não definiu meta de adoção) | [09:00] Marcos |
 | OBJ-03 | Não perder aviso por indisponibilidade temporária do cliente | Janela coberta por retentativas antes de o evento ir para a DLQ | **cerca de 15 h** (1m/5m/30m/2h/12h) | [09:17] Diego, [09:17] Marcos |
-| OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints** | [09:46] Larissa, [09:47] Larissa |
+| OBJ-04 | Entregar no prazo do cliente | Sprints até a liberação, com revisão de segurança incluída | **3 sprints**: estimativa da Tech Lead («eu chuto três sprints»), ainda a confirmar com a Atlas, que pediu o fim de novembro | [09:46] Larissa, [09:47] Larissa, [09:45] Marcos, [09:47] Marcos |
 
-O polling de 2 s fixa a latência mínima de envio em até 2 s no pior caso, o que foi aceito por caber com folga na meta de 10 s ([09:10] Larissa). A medição do OBJ-01 está definida no FDD, seção 9 (`webhook_first_attempt_latency_seconds`).
+O polling de 2 s acrescenta até 2 s de espera antes do envio, o que foi aceito por caber com folga na meta de 10 s ([09:10] Larissa, que chamou isso de «latência mínima de 2 segundos no pior caso»). A medição do OBJ-01 está definida no FDD, seção 9 (`webhook_first_attempt_latency_seconds`).
 
 ## 5. Escopo
 
@@ -104,12 +104,12 @@ Itens descartados ou adiados na reunião:
 | PRD-NFR-08 | Autenticidade: corpo assinado com HMAC-SHA256 no header `X-Signature`, com secret única por endpoint | [09:20] Sofia, [09:21] Sofia |
 | PRD-NFR-09 | Transporte: só URLs https; http é recusado com erro de validação | [09:23] Sofia |
 | PRD-NFR-10 | Tamanho: payload de até 64 KB; acima disso, erro, sem truncar | [09:23] Sofia, [09:24] Larissa |
-| PRD-NFR-11 | Ordem: garantida só por pedido e com um worker; sem ordem global | [09:12] Diego, [09:13] Larissa |
+| PRD-NFR-11 | Ordem: não há garantia de ordem global. Com um worker só, os primeiros envios saem na ordem de criação; com retentativa, um evento posterior do mesmo pedido pode chegar antes | [09:12] Diego, [09:13] Larissa |
 | PRD-NFR-12 | Autorização: o reenvio da DLQ exige papel ADMIN; o restante da API aceita qualquer usuário autenticado nesta fase | [09:36] Sofia, [09:37] Sofia |
 | PRD-NFR-13 | Headers do aviso: `X-Event-Id`, `X-Signature`, `X-Timestamp`, `X-Webhook-Id` e `Content-Type: application/json` | [09:44] Diego, [09:44] Sofia |
-| PRD-NFR-14 | Padrões: o módulo segue os padrões do projeto (módulos, AppError com códigos `WEBHOOK_*`, Pino, Zod), sem infraestrutura nova | [09:30] Larissa, [09:07] Diego |
+| PRD-NFR-14 | Padrões: a feature segue os padrões de código, erros e logs que o projeto já tem, sem infraestrutura nova (detalhe no [ADR-006](adrs/ADR-006-reuso-dos-padroes-do-projeto.md)) | [09:30] Larissa, [09:07] Diego |
 
-O PRD-NFR-11 tem uma ressalva técnica levantada na revisão: com retentativas, um evento posterior do mesmo pedido pode chegar antes do anterior. Ver os riscos abaixo e o [RFC](RFC.md).
+A ressalva do PRD-NFR-11 sobre retentativas não foi discutida na reunião; ela veio da revisão do RFC. Ver os riscos abaixo e o [RFC](RFC.md).
 
 ## 8. Decisões e trade-offs principais
 
@@ -127,8 +127,8 @@ O PRD-NFR-11 tem uma ressalva técnica levantada na revisão: com retentativas, 
 | Dependência | Tipo | Situação |
 |---|---|---|
 | Fluxo de mudança de status em `OrderService.changeStatus` (src/modules/orders/order.service.ts) | Interna, código | Existe; ganha a gravação do aviso |
-| MySQL e Prisma existentes (prisma/schema.prisma) | Interna, infraestrutura | Existe; ganha 4 tabelas |
-| Novo processo do worker (`npm run worker`) | Interna, operação | A implantar |
+| Banco MySQL existente (prisma/schema.prisma) | Interna, infraestrutura | Existe; ganha as tabelas da feature (FDD, seção 4) |
+| Novo processo de envio, separado da API | Interna, operação | A implantar |
 | Revisão de segurança da Sofia, 2 dias úteis antes do deploy | Pessoa | A agendar ([09:46] Sofia, [09:49] Sofia) |
 | Documentação no portal do desenvolvedor (dedup, assinatura, integração) | Produto | Com o Marcos ([09:26] Marcos, [09:40] Marcos) |
 | Endpoints https dos clientes, que respondam 2xx em até 10 s | Externa, clientes | A combinar com cada cliente |
@@ -140,17 +140,17 @@ Probabilidade e impacto são estimativas da redação deste PRD, para a revisão
 
 | Risco | Probabilidade | Impacto | Mitigação |
 |---|---|---|---|
-| Atlas migra para o concorrente se a entrega atrasar ([09:00] Marcos) | Média | Alto | Prazo de 3 sprints confirmado com a Atlas ([09:47] Marcos); escopo enxuto, sem email nem painel |
+| Atlas migra para o concorrente se a entrega atrasar ([09:00] Marcos) | Média | Alto | Confirmar com a Atlas a estimativa de 3 sprints contra o pedido de fim de novembro ([09:47] Marcos: «Eu confirmo prazo com eles»); escopo enxuto, sem email nem painel |
 | Cliente não descarta repetições e processa o mesmo evento duas vezes | Média | Médio | Documentação destacada no portal ([09:26] Marcos); `X-Event-Id` em todo envio |
 | Eventos de um pedido chegam fora de ordem quando há retentativa | Média | Médio | `from_status`, `to_status` e `timestamp` no aviso para o cliente reordenar; decisão de segurar eventos na revisão do RFC |
-| Worker único parado acumula avisos e passa dos 10 s | Baixa | Alto | Alertas de fila e de worker parado (FDD, seção 9) |
-| URL cadastrada aponta para a rede interna (SSRF) | Baixa | Alto | Bloqueio de destinos internos no cadastro e no envio; revisão de segurança |
+| Worker único parado acumula avisos e passa dos 10 s | Baixa | Alto | Alertas de fila e de worker parado, sugeridos no FDD (seção 9) e a decidir pela operação |
+| URL cadastrada aponta para a rede interna (SSRF); risco levantado na revisão do RFC, não na reunião | Baixa | Alto | Proposta do FDD: bloquear destinos internos no cadastro e no envio; decisão na revisão de segurança |
 | Vazamento de secret | Baixa | Alto | Secret por endpoint, rotação com 24 h e secret fora dos logs ([09:21] Sofia, [09:22] Diego) |
 | Cliente bombardeado por muitos avisos num minuto ([09:38] Diego) | Baixa | Médio | Observar o volume por cliente e decidir rate limiting depois ([09:39] Larissa) |
 
 ## 11. Critérios de aceitação
 
-1. Um cliente com webhook para SHIPPED recebe, em menos de 10 s no p95, um aviso assinado quando um pedido dele vai para SHIPPED; e não recebe nada quando o pedido vai para PAID.
+1. Um cliente com webhook para SHIPPED recebe, em menos de 10 s (p95, conforme o OBJ-01), um aviso assinado quando um pedido dele vai para SHIPPED; e não recebe nada quando o pedido vai para PAID.
 2. O cliente confere a assinatura do aviso com a secret recebida no cadastro.
 3. Cadastrar uma URL http é recusado com erro de validação.
 4. Um endpoint fora do ar por 2 horas recebe o aviso quando volta, sem ação manual.
@@ -166,7 +166,7 @@ Os critérios técnicos detalhados estão no [FDD](FDD.md), seção 13.
 
 - **Testes automatizados** (Vitest, já usado em tests/): integração do `changeStatus` com a outbox (gravação e rollback), CRUD e validações da API, assinatura HMAC, cálculo dos intervalos de retry com relógio simulado, DLQ e replay, e permissão ADMIN. Os testes existentes (tests/orders.test.ts, tests/auth.test.ts) devem continuar passando.
 - **Teste de ponta a ponta:** um endpoint de teste que responde conforme o roteiro (2xx, 500, demora acima de 10 s) para exercitar envio, retry, timeout e DLQ. A estimativa da reunião inclui meio sprint para integração e testes ponta a ponta ([09:46] Larissa).
-- **Teste de latência:** 100 mudanças de status, medindo o p95 até o primeiro envio contra a meta de 10 s.
+- **Teste de latência (tamanho da amostra proposto por este PRD):** 100 mudanças de status, medindo o p95 até o primeiro envio contra a meta de 10 s.
 - **Revisão de segurança:** 2 dias úteis com a Sofia antes do deploy, focada em HMAC e geração de secret ([09:46] Sofia).
 - **Validação com os clientes:** piloto com Atlas, MaxDistribuição e Nova Cargo usando a documentação do portal, conferindo assinatura e descarte de repetições do lado deles.
 - **Após o lançamento:** acompanhar o tempo até o primeiro envio, a taxa de falhas e o tamanho da DLQ; usar esses dados para decidir sobre email e rate limiting na próxima fase ([09:37] Larissa).

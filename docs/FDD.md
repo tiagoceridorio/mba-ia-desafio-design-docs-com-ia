@@ -25,7 +25,7 @@ Uma chamada HTTP ao cliente dentro dessa transação travaria outros pedidos e d
 
 | ID | Objetivo | Medida | Origem |
 |---|---|---|---|
-| OT-01 | Avisar o cliente da mudança de status | p95 entre o commit da mudança e o primeiro envio abaixo de 10 s, com o cliente respondendo | [09:02] Marcos |
+| OT-01 | Avisar o cliente da mudança de status | abaixo de 10 s entre o commit da mudança e o primeiro envio, com o cliente respondendo; medido no p95 (proposta do FDD; a reunião deu só o limite) | [09:02] Marcos |
 | OT-02 | Nenhuma mudança de status sem evento, nenhum evento sem mudança de status | evento gravado na mesma transação; falha na gravação desfaz a mudança | [09:06] Diego, [09:40] Bruno |
 | OT-03 | Cliente fora do ar não perde evento | até 5 retentativas em ~15 h, depois DLQ com replay manual | [09:17] Diego, [09:18] Diego |
 | OT-04 | Cliente verifica origem e integridade | HMAC-SHA256 do corpo com secret por endpoint | [09:22] Sofia |
